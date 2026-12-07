@@ -16,6 +16,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Pattern, Sequence
 
+from comment_filter import strip_comments
+
 
 # =============================================================================
 # Default configuration
@@ -810,6 +812,7 @@ def write_combined_output(
     blank_lines_before_label: int = 2,
     blank_lines_after_label: int = 1,
     blank_lines_between_files: int = 2,
+    strip_source_comments: bool = False,
 ) -> GenerationResult:
     """
     Write a complete report to a temporary file, then atomically replace target.
@@ -851,6 +854,7 @@ def write_combined_output(
                     "SOURCE FILE TIMESTAMPS: "
                     f"{'included' if include_file_timestamps else 'not included'}\n"
                 )
+                output.write(f"SOURCE COMMENTS: {'C# and Python comments removed' if strip_source_comments else 'preserved'}\n")
                 output.write("Selected source folders:\n")
 
                 for source_directory in source_directories:
@@ -891,7 +895,8 @@ def write_combined_output(
                 files_by_extension[extension] += 1
                 included_files += 1
 
-                stripped_content = content.rstrip()
+                export_content = strip_comments(content, extension) if strip_source_comments else content
+                stripped_content = export_content.rstrip()
                 if output_format == "report":
                     output.write("=" * 100 + "\n")
                     output.write(f"SOURCE ROOT: {source_file.source_root}\n")

@@ -339,6 +339,17 @@ def create_argument_parser() -> argparse.ArgumentParser:
         ),
     )
 
+    comment_group = parser.add_mutually_exclusive_group()
+    comment_group.add_argument(
+        "--strip-comments", action="store_true", dest="strip_comments",
+        help="Remove C# and Python comments from exported source text only.",
+    )
+    comment_group.add_argument(
+        "--keep-comments", action="store_false", dest="strip_comments",
+        help="Keep source comments and skip the interactive comment prompt.",
+    )
+    parser.set_defaults(strip_comments=None)
+
     timestamp_group = parser.add_mutually_exclusive_group()
     timestamp_group.add_argument(
         "--file-timestamps",
@@ -442,6 +453,13 @@ def main() -> int:
     extensions = resolve_extensions(args, interactive_mode)
     exclusions = resolve_exclusions(args, source_directories, interactive_mode)
     include_file_timestamps = resolve_file_timestamps(args, interactive_mode)
+    strip_comments = args.strip_comments
+    if strip_comments is None and interactive_mode:
+        try:
+            answer = input("Remove C# and Python comments from output? [y/N]: ").strip()
+        except EOFError:
+            answer = ""
+        strip_comments = answer.casefold() in {"y", "yes"}
     output_existed = output_path.exists()
 
     try:
@@ -469,6 +487,7 @@ def main() -> int:
             include_file_timestamps=include_file_timestamps,
             output_existed=output_existed,
             output_format=output_format,
+            strip_source_comments=bool(strip_comments),
             label_template=args.label_template or str(config.get("label_template", "// FILE: {path}")),
             blank_lines_before_label=args.blank_lines_before_label if args.blank_lines_before_label is not None else int(config.get("blank_lines_before_label", 2)),
             blank_lines_after_label=args.blank_lines_after_label if args.blank_lines_after_label is not None else int(config.get("blank_lines_after_label", 1)),

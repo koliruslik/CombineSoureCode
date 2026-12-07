@@ -17,12 +17,13 @@ It is especially useful for generating source-code appendices for coursework, ca
 code-listing-combiner/
 ├── combine_code.py         # CLI and interactive launcher
 ├── combiner_core.py        # Scanning, filtering, statistics, and report engine
+├── comment_filter.py       # Literal-aware C# and Python comment filtering
 ├── run_code_combiner.bat   # Windows double-click launcher
 ├── README.md               # Documentation
 └── .gitignore              # Ignores generated reports and Python cache files
 ```
 
-Keep `combine_code.py` and `combiner_core.py` in the same directory. The first file collects command-line and interactive choices; the second file performs source discovery, filtering, declaration analysis, timestamp collection, and safe report replacement.
+Keep `combine_code.py`, `combiner_core.py`, and `comment_filter.py` in the same directory. The launcher collects command-line and interactive choices; the core performs source discovery, filtering, declaration analysis, timestamp collection, and safe report replacement.
 
 `run_code_combiner.bat` is part of the utility and should be committed to Git. Generated reports are local artifacts; the default `CodeOutput/` directory is ignored through `.gitignore`.
 
@@ -71,7 +72,7 @@ Config paths are resolved relative to the JSON file, so they continue to work af
 
 The simplest workflow is the batch launcher.
 
-1. Keep `run_code_combiner.bat`, `combine_code.py`, and `combiner_core.py` together.
+1. Keep `run_code_combiner.bat`, `combine_code.py`, `combiner_core.py`, and `comment_filter.py` together.
 2. Double-click `run_code_combiner.bat`.
 3. Enter an output file name or press Enter to use the default:
 
@@ -211,10 +212,33 @@ python combine_code.py --folders src tests --no-file-timestamps --output CodeOut
 | `--ext EXTENSION [EXTENSION ...]` | Use only the supplied formats, replacing the default extension list. |
 | `--add-ext EXTENSION [EXTENSION ...]` | Add formats to the default extension list. |
 | `--exclude DIRECTORY [DIRECTORY ...]` | Add directory names or paths to skip. Simple names match at any depth. |
+| `--strip-comments` | Remove C# (`.cs`, `.csx`) and Python comments from exported text. |
+| `--keep-comments` | Preserve comments and skip the interactive comment prompt (default for CLI runs). |
 | `--file-timestamps` | Include a last-modified timestamp for each source file. |
 | `--no-file-timestamps` | Hide per-file last-modified timestamps. |
 | `--root PATH` | Base directory for a relative output path. Defaults to the current directory. |
 | `--help` | Show built-in command-line help. |
+
+## Comment filtering
+
+Use `--strip-comments` to export C# and Python without comments:
+
+```powershell
+python combine_code.py --folders "C:\SampleProject" --exclude "tests; artifacts" --strip-comments --format labeled --output CodeOutput\code.txt
+```
+
+Interactive runs ask `Remove C# and Python comments from output? [y/N]:`.
+Enter `y` to enable filtering; Enter preserves comments. Filtering applies to
+all three output formats and never edits source files. C# line, block, and XML
+documentation comments are removed, including comments in interpolation
+expressions. String and character literals, URLs, verbatim and raw strings are
+preserved. Python `#` comments are removed; docstrings remain string literals.
+Other extensions are copied unchanged. Report headers, file labels and
+declaration statistics remain available; use `--format plain` for source text
+without report metadata or labels. Comment-only lines are omitted, and inline
+comments leave whitespace so adjacent code tokens do not merge.
+
+Run the filtering and export checks with `python -m unittest discover -s tests`.
 
 ## Output File and Timestamp Behavior
 
